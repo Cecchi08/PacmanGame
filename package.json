@@ -1,0 +1,25 @@
+{
+  "name": "pacman-romano-node",
+  "version": "1.0.0",
+  "description": "Pacman Romano multijugador con Node.js, Express, ranking y assets.",
+  "main": "server.js",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "dependencies": {
+    "express": "^4.22.2"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Cecchi08/PacmanGame.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/Cecchi08/PacmanGame/issues"
+  },
+  "homepage": "https://github.com/Cecchi08/PacmanGame#readme"
+}
