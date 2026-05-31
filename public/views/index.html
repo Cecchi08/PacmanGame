@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Pacman Romano — Coliseo Multijugador</title>
+    <meta name="description" content="Pacman multijugador con temática del Coliseo Romano. Viruzz vs Milei contra los fantasmas momos streamers.">
+    <link rel="stylesheet" href="/styles/main.css">
+</head>
+<body>
+
+<header>
+    <div class="top-actions">
+    <button class="icon-btn" id="themeToggle" type="button">☀️ Modo día</button>
+    <button class="icon-btn" id="soundToggle" type="button">🔊 Sonido</button>
+</div>
+    <h1>🏛 PACMAN ROMANO</h1>
+    <p id="headerModeLine">COLISEO — ELIGE TU MODO</p>
+</header>
+
+<div class="game-layout">
+
+    <!-- Panel izquierdo - Información del juego (visible solo en menú) -->
+    <aside class="side-panel menu-panels">
+        <div class="panel-box">
+            <h3>📜 REGLAS DEL COLISEO</h3>
+            <div class="menu-panel-body">
+                <p class="menu-panel-title">🏛️ Bienvenido al Coliseo</p>
+                <p class="menu-panel-text">Controla a tu gladiador, come todos los pellets y evita a los fantasmas momos.</p>
+                <div class="divider"></div>
+                <p class="menu-panel-text"><strong>Power Pellet:</strong> Te vuelve invencible para comer fantasmas.</p>
+                <p class="menu-panel-text"><strong>Túneles:</strong> Te teletransportan al otro lado del mapa.</p>
+                <p class="menu-panel-text"><strong>Pausa:</strong> P / ESC</p>
+            </div>
+        </div>
+
+        <div class="panel-box">
+            <h3>🏆 OBJETIVO</h3>
+            <div class="menu-panel-body">
+                <p class="menu-panel-title">Conquista el Coliseo</p>
+                <p class="menu-panel-text">Completa los 5 niveles para convertirte en leyenda.</p>
+                <div class="divider"></div>
+                <p class="menu-panel-text"><strong>2 jugadores:</strong> Juega por turnos. Gana quien consiga más puntos.</p>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Panel izquierdo - Datos del juego (visible solo durante el juego) -->
+    <aside class="side-panel game-panels hidden">
+        <div class="panel-box">
+            <h3>⚔ JUGADOR ACTIVO</h3>
+            <div class="active-player-badge">
+                <div id="activePlayerName">🎮 Viruzz</div>
+            </div>
+            <div class="score-label">PUNTOS</div>
+            <div class="score-value" id="p1Score">0</div>
+            <div id="p1Lives">❤️❤️❤️</div>
+        </div>
+
+        <div class="panel-box">
+            <h3>📊 ESTADO</h3>
+            <div id="levelLabel">Nivel 1 — Ciudadano</div>
+            <div id="pelletsLeft">Pellets: 0</div>
+            <div id="ghostCount">Fantasmas: 2</div>
+        </div>
+
+        <div class="panel-box">
+            <h3>🎮 CONTROLES</h3>
+            <p style="color:#8b7355; font-size:0.65rem; line-height:2; letter-spacing:1px">
+                <span style="color:#FFD700">Viruzz:</span><br>
+                W A S D<br>
+                <span style="color:#FFD700" id="ctrlP2Label">Milei:</span><br>
+                <span id="ctrlP2Keys">↑ ↓ ← →</span><br>
+                <span style="color:#FFD700">Pausa:</span> P / ESC
+            </p>
+        </div>
+    </aside>
+
+    <div class="canvas-column">
+        <div class="canvas-wrapper">
+            <canvas id="gameCanvas"></canvas>
+
+            <!-- MENÚ PRINCIPAL -->
+            <div id="mainMenuOverlay" class="overlay">
+                <div class="big-emoji">🏛️</div>
+                <h2>PACMAN ROMANO</h2>
+                <p class="info">El Coliseo te espera, gladiador</p>
+                <div class="divider"></div>
+                <div class="info-cards">
+                    <div class="info-card">
+                        <span>🎮</span>
+                        <p>Come todos los pellets</p>
+                    </div>
+                    <div class="info-card">
+                        <span>⚡</span>
+                        <p>Power pellet = come fantasmas</p>
+                    </div>
+                    <div class="info-card">
+                        <span>🌀</span>
+                        <p>Túneles laterales = teletransporte</p>
+                    </div>
+                    <div class="info-card">
+                        <span>🏆</span>
+                        <p>5 niveles de dificultad</p>
+                    </div>
+                </div>
+                <div class="divider"></div>
+                <button class="btn" id="startGameBtn">⚔ EMPEZAR BATALLA</button>
+            </div>
+
+            <!-- SELECCIÓN DE MODO -->
+            <div id="modeOverlay" class="overlay hidden">
+                <div class="big-emoji">🏛️</div>
+                <h2>ELIGE TU MODO</h2>
+                <p class="info">1 Jugador o Multijugador por turnos</p>
+                <div class="divider"></div>
+                <div class="mode-buttons">
+                    <button class="btn" id="singleModeBtn">1 JUGADOR</button>
+                    <button class="btn secondary" id="multiModeBtn">MULTIJUGADOR</button>
+                    <button class="btn secondary small-btn" id="backToMenuBtn">↩ VOLVER</button>
+                </div>
+            </div>
+
+            <!-- INFORMACIÓN MULTIJUGADOR -->
+            <div id="multiInfoOverlay" class="overlay hidden">
+                <div class="big-emoji">👥</div>
+                <h2>MULTIJUGADOR</h2>
+                <p class="info">Turnos: cuando muere el Jugador 1, juega el Jugador 2</p>
+                <div class="divider"></div>
+
+                <div class="player-cards">
+                    <div class="player-card">
+                        <div class="pc-title">JUGADOR 1</div>
+                        <div class="pc-emoji">🎮</div>
+                        <div class="pc-name">Viruzz</div>
+                    </div>
+                    <div class="player-card">
+                        <div class="pc-title">JUGADOR 2</div>
+                        <div class="pc-emoji">🦁</div>
+                        <div class="pc-name">Milei</div>
+                    </div>
+                </div>
+
+                <div class="divider"></div>
+                <button class="btn" id="confirmMultiBtn">CONTINUAR</button>
+                <button class="btn secondary" id="backToModeFromMultiBtn">VOLVER</button>
+            </div>
+
+            <!-- MODAL COMPACTO PARA NOMBRE - 1 JUGADOR -->
+            <div id="nameInputModal" class="modal-compact hidden">
+                <div class="modal-compact-content">
+                    <div class="colosseum-deco">📜</div>
+                    <h3>INGRESA TU NOMBRE</h3>
+                    <p class="modal-info">Para registrar tu puntaje en el ranking</p>
+                    <div class="divider"></div>
+                    <div class="name-input-container">
+                        <input type="text" id="realNameInput" class="name-input-field" placeholder="Tu nombre real" maxlength="30" autocomplete="off">
+                        <div class="input-error hidden" id="nameInputError"></div>
+                    </div>
+                    <button class="btn" id="confirmNameBtn">✅ CONFIRMAR</button>
+                </div>
+            </div>
+
+            <!-- MODAL COMPACTO PARA NOMBRES - 2 JUGADORES -->
+            <div id="multiNameInputModal" class="modal-compact hidden">
+                <div class="modal-compact-content">
+                    <div class="colosseum-deco">👥</div>
+                    <h3>INGRESA LOS NOMBRES</h3>
+                    <p class="modal-info">Para registrar los puntajes en el ranking</p>
+                    <div class="divider"></div>
+                    <div class="player-name-inputs">
+                        <div class="name-input-group">
+                            <label>🎮 Jugador 1 (Viruzz)</label>
+                            <input type="text" id="player1RealName" class="name-input-field" placeholder="Nombre real" maxlength="30" autocomplete="off">
+                        </div>
+                        <div class="name-input-group">
+                            <label>🦁 Jugador 2 (Milei)</label>
+                            <input type="text" id="player2RealName" class="name-input-field" placeholder="Nombre real" maxlength="30" autocomplete="off">
+                        </div>
+                        <div class="input-error hidden" id="multiNameInputError"></div>
+                    </div>
+                    <button class="btn" id="confirmMultiNameBtn">✅ CONFIRMAR</button>
+                </div>
+            </div>
+
+            <!-- MODAL COMPACTO PARA CONFIRMAR SALIDA -->
+            <div id="exitConfirmModal" class="modal-compact hidden">
+                <div class="modal-compact-content">
+                    <div class="colosseum-deco">⚠️</div>
+                    <h3>SALIR DEL JUEGO</h3>
+                    <p class="modal-info">Si salís ahora, tu puntaje NO se guardará en el ranking.</p>
+                    <div class="divider"></div>
+                    <div class="modal-actions">
+                        <button class="btn danger" id="confirmExitBtn">✅ SALIR</button>
+                        <button class="btn secondary" id="cancelExitBtn">❌ CANCELAR</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- MODAL COMPACTO PARA LIMPIAR RANKING -->
+            <div id="clearRankingModal" class="modal-compact hidden">
+                <div class="modal-compact-content">
+                    <div class="colosseum-deco">⚠️</div>
+                    <h3>LIMPIAR RANKING</h3>
+                    <p class="modal-info">¿Estás seguro de que quieres eliminar todos los puntajes?</p>
+                    <div class="warning-text">Esta acción no se puede deshacer.</div>
+                    <div class="modal-actions">
+                        <button class="btn danger" id="confirmClearRankingBtn">✅ SÍ, LIMPIAR</button>
+                        <button class="btn secondary" id="cancelClearRankingBtn">❌ CANCELAR</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TURNO -->
+            <div id="turnOverlay" class="overlay hidden">
+                <div class="big-emoji">⚔️</div>
+                <h2 id="turnTitle">TURNO</h2>
+                <p class="info" id="turnInfo">Es el turno del jugador</p>
+                <div class="divider"></div>
+                <button class="btn" id="startTurnBtn">▶ JUGAR</button>
+            </div>
+
+            <!-- PAUSA -->
+            <div id="pauseOverlay" class="overlay hidden">
+                <div class="big-emoji">⏸</div>
+                <h2>PAUSA</h2>
+                <p>El Coliseo espera...</p>
+                <div class="overlay-actions">
+                    <button class="btn" id="pauseContinueBtn">▶ CONTINUAR</button>
+                    <button class="btn secondary" id="pauseRestartBtn">↺ REINICIAR</button>
+                    <button class="btn danger" id="pauseExitBtn">⟵ SALIR</button>
+                </div>
+            </div>
+
+            <!-- GAME OVER -->
+            <div id="gameOverOverlay" class="overlay hidden">
+                <div class="big-emoji">💀</div>
+                <h2>GAME OVER</h2>
+                <div id="goWinner" class="winner">Resultado</div>
+                <div class="divider"></div>
+                <div id="goScore0" class="score-show"></div>
+                <div id="goScore1" class="score-show"></div>
+                <div class="divider"></div>
+                <button class="btn" id="gameOverRestartBtn">↺ REVANCHA</button>
+                <button class="btn secondary" id="gameOverMenuBtn">🏛 MENÚ</button>
+            </div>
+
+            <!-- SIGUIENTE NIVEL -->
+            <div id="nextLvlOverlay" class="overlay hidden">
+                <div class="big-emoji">🏆</div>
+                <h2 id="nlTitle">¡NIVEL COMPLETADO!</h2>
+                <p><span id="nlPlayer">Viruzz</span> limpió el mapa</p>
+                <div class="score-show" id="nlScore">0</div>
+                <div class="divider"></div>
+                <p id="nlNextInfo">Próximo nivel: <strong id="nlLevel">2</strong></p>
+                <button class="btn" id="nlBtn">⚔ SIGUIENTE NIVEL</button>
+            </div>
+        </div>
+
+        <div class="legend">
+            <span class="legend-item"><span class="legend-dot" style="background:#FFD700"></span>Pellet</span>
+            <span class="legend-item"><span class="legend-dot" style="background:#FFE87C; box-shadow:0 0 6px #FFD700"></span>Power Pellet</span>
+            <span class="legend-item"><span class="legend-dot" style="background:#4a3520"></span>Pared Romana</span>
+            <span class="legend-item"><span class="legend-dot" style="background:#3a1a4a"></span>Ghost House</span>
+        </div>
+    </div>
+
+    <!-- Panel derecho - Ranking (visible siempre) -->
+    <aside class="side-panel right-panel">
+        <div class="panel-box">
+            <h3>👻 FANTASMAS (MOMOS)</h3>
+            <div class="ghost-grid">
+                <div class="ghost-slot"><span class="ghost-icon">👻</span>Rojo</div>
+                <div class="ghost-slot"><span class="ghost-icon">👻</span>Azul</div>
+                <div class="ghost-slot"><span class="ghost-icon">👻</span>Naranja</div>
+                <div class="ghost-slot"><span class="ghost-icon">👻</span>Violeta</div>
+                <div class="ghost-slot"><span class="ghost-icon">👻</span>Verde</div>
+                <div class="ghost-slot"><span class="ghost-icon">👻</span>Rosa</div>
+            </div>
+        </div>
+        <div class="panel-box">
+            <h3>🏅 RÉCORD 1 JUGADOR</h3>
+            <ol id="hsSingle" class="hs-list"></ol>
+        </div>
+
+        <div class="panel-box">
+            <h3>🏛 RÉCORD MULTIJUGADOR</h3>
+            <ol id="hsMulti" class="hs-list"></ol>
+        </div>
+
+        <div class="panel-box">
+            <button class="btn secondary small-btn" id="clearRankingBtn" style="width: 100%;">🗑️ LIMPIAR RANKING</button>
+        </div>
+    </aside>
+</div>
+
+<script src="/scripts/storage.js"></script>
+<script src="/scripts/levels.js"></script>
+<script src="/scripts/map.js"></script>
+<script src="/scripts/input.js"></script>
+<script src="/scripts/player.js"></script>
+<script src="/scripts/ghost.js"></script>
+<script src="/scripts/collision.js"></script>
+<script src="/scripts/renderer.js"></script>
+<script src="/scripts/game.js"></script>
+
+</body>
+</html>

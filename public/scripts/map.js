@@ -48,6 +48,11 @@ const BASE_MAP = [
 function cloneMap()     { return BASE_MAP.map(r => [...r]); }
 function countPellets(m){ let n=0; m.forEach(r=>r.forEach(c=>{if(c===2||c===3)n++;})); return n; }
 
+function drawBackground(ctx) {
+    ctx.fillStyle = '#12080a';
+    ctx.fillRect(0, 0, MAP_COLS*CELL_SIZE, MAP_ROWS*CELL_SIZE);
+}
+
 function drawMap(ctx, map) {
     map.forEach((row, r) => row.forEach((cell, c) => {
         if (cell === 1) _drawWall(ctx, c, r);
