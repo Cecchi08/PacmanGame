@@ -1,5 +1,5 @@
-// server.js — Servidor principal del Pacman
-// Este archivo levanta el servidor con Express, muestra el juego y maneja el ranking.
+// server.js — Servidor Express del Pacman Romano
+// Sirve archivos estáticos, assets, HTML principal y ranking separado por modo.
 
 import express from "express";
 import fs from "fs";
@@ -7,121 +7,158 @@ import path from "path";
 import { fileURLToPath } from "url";
 
 const app = express();
-const PORT = 3006;
+const PORT = 3005;
 
-// Necesario para poder usar __dirname con ES Modules.
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-// Rutas principales del proyecto.
 const publicPath = path.join(__dirname, "public");
+const assetsPath = path.join(__dirname, "assets");
 const dataPath = path.join(__dirname, "data");
 const rankingPath = path.join(dataPath, "ranking.json");
-const indexHtmlPath = path.join(publicPath, "views", "index.html");
 
-// Middleware para recibir JSON desde el frontend.
 app.use(express.json());
 
-// Middleware para servir archivos públicos: CSS, JS, imágenes y sonidos.
+// Sirve CSS, JS y HTML dentro de public
 app.use(express.static(publicPath));
 
-// Si no existe la carpeta data, se crea automáticamente.
+// Sirve imágenes y sonidos dentro de assets
+app.use("/assets", express.static(assetsPath));
+
 if (!fs.existsSync(dataPath)) {
-  fs.mkdirSync(dataPath, { recursive: true });
+    fs.mkdirSync(dataPath, { recursive: true });
 }
 
-// Si no existe ranking.json, se crea vacío.
 if (!fs.existsSync(rankingPath)) {
-  fs.writeFileSync(rankingPath, "[]", "utf-8");
+    fs.writeFileSync(rankingPath, "[]", "utf-8");
 }
 
-// Ruta principal del juego.
-app.get("/", (req, res) => {
-  res.sendFile(indexHtmlPath);
-});
-
-// Evita el 404 del favicon si no tenés archivo favicon.ico en /public
-app.get("/favicon.ico", (req, res) => {
-  res.status(204).end();
-});
-
-// Obtener ranking.
-app.get("/api/ranking", (req, res) => {
-  try {
+function readRanking() {
     const data = fs.readFileSync(rankingPath, "utf-8");
-    const ranking = JSON.parse(data);
 
-    res.json(ranking);
-  } catch (error) {
-    res.status(500).json({
-      message: "Error al leer el ranking.",
-    });
-  }
-});
-
-// Guardar nuevo puntaje.
-app.post("/api/ranking", (req, res) => {
-  try {
-    const { player, score, level } = req.body;
-
-    if (!player || typeof score !== "number" || typeof level !== "number") {
-      return res.status(400).json({
-        message: "Datos inválidos para guardar el puntaje.",
-      });
+    if (!data.trim()) {
+        return [];
     }
 
-    const data = fs.readFileSync(rankingPath, "utf-8");
-    const ranking = JSON.parse(data);
+    return JSON.parse(data);
+}
 
-    const newScore = {
-      player: String(player).trim().slice(0, 20),
-      score,
-      level,
-      date: new Date().toLocaleDateString("es-AR"),
-    };
+function writeRanking(ranking) {
+    fs.writeFileSync(
+        rankingPath,
+        JSON.stringify(ranking, null, 2),
+        "utf-8"
+    );
+}
 
-    ranking.push(newScore);
-
-    // Ordena de mayor a menor y deja solo los 10 mejores.
-    ranking.sort((a, b) => b.score - a.score);
-
-    const topTen = ranking.slice(0, 10);
-
-    fs.writeFileSync(rankingPath, JSON.stringify(topTen, null, 2), "utf-8");
-
-    res.status(201).json({
-      message: "Puntaje guardado correctamente.",
-      ranking: topTen,
-    });
-  } catch (error) {
-    res.status(500).json({
-      message: "Error al guardar el puntaje.",
-    });
-  }
+app.get("/", (req, res) => {
+    res.sendFile(path.join(publicPath, "views", "index.html"));
 });
 
-// Limpiar ranking.
+app.get("/api/ranking", (req, res) => {
+    try {
+        const mode = req.query.mode;
+        const ranking = readRanking();
+
+        let filteredRanking = ranking;
+
+        if (mode === "single" || mode === "versus") {
+            filteredRanking = ranking.filter((item) => item.mode === mode);
+        }
+
+        filteredRanking.sort((a, b) => b.score - a.score);
+
+        res.json(filteredRanking.slice(0, 10));
+    } catch (error) {
+        console.error("Error al leer ranking:", error);
+
+        res.status(500).json({
+            message: "Error al leer el ranking.",
+        });
+    }
+});
+
+app.post("/api/ranking", (req, res) => {
+    try {
+        const { player, score, level, mode } = req.body;
+
+        if (
+            !player ||
+            typeof score !== "number" ||
+            typeof level !== "number" ||
+            !["single", "versus"].includes(mode)
+        ) {
+            return res.status(400).json({
+                message: "Datos inválidos para guardar el puntaje.",
+            });
+        }
+
+        const ranking = readRanking();
+
+        const newScore = {
+            player: String(player).trim().slice(0, 20),
+            score,
+            level,
+            mode,
+            date: new Date().toLocaleDateString("es-AR"),
+        };
+
+        ranking.push(newScore);
+
+        const orderedRanking = ranking
+            .sort((a, b) => b.score - a.score)
+            .slice(0, 50);
+
+        writeRanking(orderedRanking);
+
+        res.status(201).json({
+            message: "Puntaje guardado correctamente.",
+            ranking: orderedRanking,
+        });
+    } catch (error) {
+        console.error("Error al guardar ranking:", error);
+
+        res.status(500).json({
+            message: "Error al guardar el puntaje.",
+        });
+    }
+});
+
 app.delete("/api/ranking", (req, res) => {
-  try {
-    fs.writeFileSync(rankingPath, "[]", "utf-8");
+    try {
+        const mode = req.query.mode;
 
-    res.json({
-      message: "Ranking limpiado correctamente.",
-      ranking: [],
-    });
-  } catch (error) {
-    res.status(500).json({
-      message: "Error al limpiar el ranking.",
-    });
-  }
+        if (mode === "single" || mode === "versus") {
+            const ranking = readRanking();
+            const filteredRanking = ranking.filter((item) => item.mode !== mode);
+
+            writeRanking(filteredRanking);
+
+            return res.json({
+                message: `Ranking ${mode} limpiado correctamente.`,
+                ranking: filteredRanking,
+            });
+        }
+
+        writeRanking([]);
+
+        res.json({
+            message: "Ranking limpiado correctamente.",
+            ranking: [],
+        });
+    } catch (error) {
+        console.error("Error al limpiar ranking:", error);
+
+        res.status(500).json({
+            message: "Error al limpiar el ranking.",
+        });
+    }
 });
 
-// Ruta para páginas no encontradas.
 app.use((req, res) => {
-  res.status(404).send("Ruta no encontrada");
+    res.status(404).send("Ruta no encontrada");
 });
 
-// Inicia el servidor.
 app.listen(PORT, () => {
-  console.log(`Servidor Pacman iniciado en http://localhost:${PORT}`);
+    console.log(`Servidor iniciado en http://localhost:${PORT}`);
 });
